@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>寻摊 · 离线场地图编辑器</title>
+  <link rel="stylesheet" href="style.css">
+<script defer src="core.js"></script>
+<script defer src="sample.js"></script>
+<script defer src="image.js"></script>
+<script defer src="project.js"></script>
+<script defer src="inspection.js"></script>
+<script defer src="notice.js"></script>
+<script defer src="visitor.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap flex between">
+      <div class="brand flex">
+        <svg viewBox="0 0 44 44" width="38" height="38" aria-hidden="true">
+          <path d="M4 11 16 6 28 11 40 6V33L28 38 16 33 4 38Z" fill="#e6edc8"/>
+          <path d="M16 6 28 11V38L16 33Z" fill="#93bf98"/>
+          <path d="M22 29C18 24 12 18 12 13A10 10 0 1 1 32 13C32 18 26 24 22 29Z" fill="#f69a53"/>
+          <circle cx="22" cy="13" r="4" fill="#153f35"/>
+        </svg>
+        <b>寻摊</b><span>场地图编辑器</span>
+      </div>
+      <nav aria-label="文件" class="flex">
+        <button id="newMap">用底图新建</button>
+        <button id="open">打开工程</button>
+        <button id="save">另存工程</button>
+        <button id="export">导出观众版 ↗</button>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading flex between">
+      <div>
+        <div class="flex">
+          <span class="badge" id="demo">模拟</span>
+          <h1 id="title"></h1>
+          <button id="rename" class="plain">改标题</button>
+        </div>
+        <p id="summary"></p>
+      </div>
+      <div class="actions flex">
+        <button id="roster">编辑名册</button>
+        <button id="review">查看复核</button>
+        <button id="add" class="main">＋ 标位置</button>
+      </div>
+    </div>
+    <div class="status flex between">
+      <span role="status" id="status">这是原创模拟场地。可以先试着换名册，或用自己的底图新建。</span>
+      <div class="flex"><span id="dirty"></span><button class="plain" id="saved" hidden>已确认文件保存成功</button></div>
+    </div>
+    <div class="workspace">
+      <section class="panel" id="directory">
+        <div class="flex between">
+          <h2>查找</h2><small id="matches"></small>
+        </div>
+        <input type="search" id="search" placeholder="编号、展示名或设施" maxlength="90" aria-label="搜索编号、展示名或设施" autocomplete="off">
+        <select id="filter" aria-label="筛选">
+          <option value="all">所有位置和编号</option>
+          <option value="shared">共享摊位</option>
+          <option value="unplaced">未标位置</option>
+          <option value="vacant">未关联名册</option>
+          <option value="place">公共设施</option>
+          <option value="conflict">冲突位置</option>
+        </select>
+        <div id="list"></div>
+        <button class="plain" id="clear">清除筛选</button>
+      </section>
+      <section id="map" class="panel">
+        <div class="flex between">
+          <div class="flex">
+            <h2>场地图</h2>
+            <span id="dims"></span>
+          </div>
+          <div class="flex tools">
+            <button id="undo" title="撤回上一步">↶ 撤回</button>
+            <button id="redo" title="重做上一步">↷ 重做</button>
+          </div>
+        </div>
+        <div class="flex between toolbar">
+          <button id="bare" aria-pressed="false">查看原图</button>
+          <div class="flex tools">
+            <button id="locate">放大选中</button>
+            <button id="minus" aria-label="缩小">−</button>
+            <button id="fit">全图</button>
+            <button id="plus" aria-label="放大">＋</button>
+            <span id="scale"></span>
+          </div>
+        </div>
+        <div id="frame" tabindex="0" aria-label="场地图滚动区域">
+          <div id="board">
+            <img id="picture" alt="当前工程底图" draggable="false">
+            <div id="pins"></div>
+            <div id="ghost" hidden></div>
+          </div>
+        </div>
+        <div class="flex between key">
+          <div class="flex">
+            <span>摊位</span><span>选中</span><span>设施</span><span>冲突</span>
+          </div>
+          <button class="plain" id="goList">查找位置 ↓</button>
+        </div>
+        <p class="hint" id="mapHint">选中后拖动或用方向键移动，按住 Shift 每次移 10 像素。底图上的文字不会随标记改变。</p>
+      </section>
+      <section class="panel" id="details">
+        <div class="flex between"><h2 id="editTitle" tabindex="-1">当前位置</h2><button id="cancelEdit" class="plain">取消</button></div>
+        <div id="who"></div>
+        <form id="fields" autocomplete="off">
+          <div class="grid">
+            <label>编号<input id="identifier" required placeholder="A01"></label>
+            <label>类型<select id="type"><option value="stall">摊位</option><option value="facility">公共设施</option></select></label>
+          </div>
+          <label id="facility" hidden>设施名称<input id="label" placeholder="服务台"></label>
+          <div class="measure flex between"><b>矩形坐标</b><small>左上角 · 像素</small></div>
+          <div class="grid">
+            <label>横坐标 X<input id="x" inputmode="numeric" required></label>
+            <label>纵坐标 Y<input id="y" inputmode="numeric" required></label>
+            <label>宽度<input id="w" inputmode="numeric" required></label>
+            <label>高度<input id="h" inputmode="numeric" required></label>
+          </div>
+          <div id="series" hidden>
+            <b>批量标注</b>
+            <div class="grid">
+              <label>数量<input id="count" value="1" inputmode="numeric"></label>
+              <label>间隔<input id="gap" value="0" inputmode="numeric"></label>
+            </div>
+            <label>方向<select id="direction"><option value="row">从左向右</option><option value="column">从上向下</option></select></label>
+            <p class="hint">数量含首格。编号末尾的数字自动递增。</p>
+          </div>
+          <p id="fieldMsg" role="alert"></p>
+          <div class="flex">
+            <button id="apply" type="submit" class="main">保存位置</button>
+            <button id="remove" type="button">移除位置</button>
+          </div>
+        </form>
+        <p id="tip" class="hint"></p>
+      </section>
+    </div>
+    <footer class="flex between">
+      <span>本机处理 · 页面关闭后不保留内容，请另存工程 JSON。</span>
+      <div class="flex"><button id="help" class="plain">使用说明</button><button id="reset" class="plain">恢复模拟场地</button></div>
+    </footer>
+  </main>
+  <dialog id="modal" aria-labelledby="dialogTitle">
+    <div class="flex between"><h2 id="dialogTitle"></h2><button id="cancel">取消</button></div>
+    <div id="dialogContent"></div>
+    <p id="error" role="alert"></p>
+    <div class="flex end"><button id="confirm" class="main">确定</button></div>
+  </dialog>
+  <input id="imageFile" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
+  <input id="projectFile" type="file" accept=".json,application/json" hidden>
+  <noscript>请在允许本地 JavaScript 的现代浏览器中打开。</noscript>
+</body>
+</html>
